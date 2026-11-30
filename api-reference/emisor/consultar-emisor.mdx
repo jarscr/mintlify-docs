@@ -74,25 +74,39 @@ data = response.json()
 ```
 </RequestExample>
 
+## Respuesta
+
+<ResponseField name="identificacion" type="string">Cédula del emisor.</ResponseField>
+<ResponseField name="tipoIdentificacion" type="string">`01` física, `02` jurídica, `03` DIMEX, `04` NITE.</ResponseField>
+<ResponseField name="codigoActividad" type="string">Código de actividad económica registrado. Use este mismo valor en `codigoActividad` al enviar comprobantes.</ResponseField>
+<ResponseField name="nombreComercial" type="string">Nombre comercial.</ResponseField>
+<ResponseField name="telefono" type="string">Teléfono.</ResponseField>
+<ResponseField name="email" type="string">Correo del emisor.</ResponseField>
+<ResponseField name="ubicacion" type="object">`provincia`, `canton`, `distrito`, `barrio` y `direccion`.</ResponseField>
+<ResponseField name="usuarioHacienda" type="string">Usuario de comprobantes electrónicos en Hacienda.</ResponseField>
+<ResponseField name="credencialesHacienda" type="boolean">`true` si el emisor tiene contraseña de Hacienda registrada. La contraseña nunca se devuelve.</ResponseField>
+<ResponseField name="certificadoHacienda" type="string">Fecha de vencimiento del certificado (`.p12`), `dd-mm-aaaa`.</ResponseField>
+
 <ResponseExample>
 ```json 200 — Emisor encontrado
 {
-  "status": "success",
-  "data": {
-    "identificacion": 3102955154,
-    "tipoIdentificacion": 2,
-    "nombreComercial": "MI EMPRESA S.A.",
-    "correoElectronico": "empresa@ejemplo.com",
-    "telefono": "88180000",
-    "ambiente": 1
-  }
+  "identificacion": "3102955154",
+  "tipoIdentificacion": "02",
+  "codigoActividad": "620100",
+  "nombreComercial": "MI EMPRESA S.A.",
+  "telefono": "88180000",
+  "email": "empresa@ejemplo.com",
+  "ubicacion": { "provincia": "1", "canton": "01", "distrito": "01", "barrio": "01", "direccion": "San José" },
+  "usuarioHacienda": "cpj-3-102-955154@stag.comprobanteselectronicos.go.cr",
+  "credencialesHacienda": true,
+  "certificadoHacienda": "15-08-2027"
 }
 ```
 
-```json 404 — Emisor no encontrado
+```json 200 — Emisor no registrado
 {
-  "error": "not_found",
-  "message": "Emisor no encontrado"
+  "error": "404",
+  "message": "La Empresa no se encuentra registrada"
 }
 ```
 </ResponseExample>

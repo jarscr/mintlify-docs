@@ -1,0 +1,98 @@
+---
+title: "PHP"
+description: "Token, primer tiquete y consulta del estado en PHP"
+---
+
+Este ejemplo usa solo la extensión `curl` de PHP. Reemplace `miempresa` por la `base` de su instalación y lea el password de una variable de entorno.
+
+## 1. Obtener el token
+
+```php
+<?php
+const BASE = 'miempresa';
+
+function miposToken(): string
+{
+    $ch = curl_init('https://auth.mipos.co.cr/login');
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS     => json_encode(['base' => BASE, 'password' => getenv('MIPOS_API_PASSWORD')]),
+    ]);
+    $r = json_decode(curl_exec($ch), true);
+    if (curl_getinfo($ch, CURLINFO_HTTP_CODE) !== 200) {
+        throw new RuntimeException($r['message'] ?? 'No se pudo obtener el token');
+    }
+    return $r['token']; // válido por $r['expires_in'] segundos: guárdelo y reutilícelo
+}
+
+function miposApi(string $token, string $ruta, array $cuerpo): array
+{
+    $ch = curl_init('https://' . BASE . '.mipos.co.cr/api/' . $ruta);
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Authorization: Bearer ' . $token],
+        CURLOPT_POSTFIELDS     => json_encode($cuerpo),
+    ]);
+    return json_decode(curl_exec($ch), true) ?? [];
+}
+
+$token = miposToken();
+```
+
+## 2. Enviar un tiquete
+
+```php
+$tiquete = [
+    'emisor'           => '3102955154',
+    'codigoActividad'  => '620100',  // el mismo con que registró el emisor (consultar/emisor)
+    'tipoDoc'          => '4',
+    'numeroReferencia' => 1001,          // único por documento en su sistema
+    'folioType'        => 'INVOICE',
+    'folioId'          => 'TIQ-1001',
+    'receptor'         => '',
+    'resumenFactura'   => [
+        'codigoTipoMoneda' => ['codigoMoneda' => 'CRC'],
+        'mediosPago'       => [['tipoMedioPago' => '01', 'totalMedioPago' => '11300.00']],
+    ],
+    'detalleServicio'  => [[
+        'numeroLinea'     => 1,
+        'codigo'          => '8421000000000',  // CABYS
+        'codigoComercial' => [['tipo' => '04', 'codigo' => 'SERV-01']],
+        'detalle'         => 'Servicio mensual',
+        'cantidad'        => 1,
+        'unidadMedida'    => 'Os',
+        'precioUnitario'  => '10000.00',       // sin IVA
+        'montoTotal'      => '10000.00',
+        'descuento'       => '0.00',
+        'subTotal'        => '10000.00',
+        'impuesto'        => [['codigo' => '01', 'codigoTarifa' => '08', 'tarifa' => '13', 'monto' => '1300.00']],
+        'impuestoNeto'    => '1300.00',
+        'montoTotalLinea' => '11300.00',
+    ]],
+];
+
+$envio = miposApi($token, 'enviar/items', $tiquete);
+$clave = $envio['claveHacienda'] ?? null;
+if (!$clave) {
+    throw new RuntimeException($envio['message'] ?? 'No se pudo enviar');
+}
+echo "Enviado: {$envio['consecutivoHacienda']} ($clave)\n";
+```
+
+## 3. Consultar el estado
+
+```php
+for ($i = 0; $i < 10; $i++) {
+    sleep($i === 0 ? 10 : 30);
+    $estado = miposApi($token, 'consultar/documento', ['claveHacienda' => $clave]);
+    if (in_array($estado['status'], ['aceptado en hacienda', 'rechazado en hacienda'], true)) {
+        break;
+    }
+}
+echo $estado['status'] . ' ' . ($estado['message'] ?? '') . "\n";
+```
+
+Si Hacienda lo rechaza, corrija lo que indica `message` y envíe un documento nuevo. Vea [estado de un documento](/guias/estado-documento) e [impuestos y tarifas](/guias/impuestos).

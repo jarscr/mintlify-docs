@@ -1,0 +1,78 @@
+---
+title: "Autenticación"
+description: "Cómo obtener y usar tokens JWT del Auth Server"
+---
+
+## Credenciales
+
+Cada cliente de miPOS tiene un par de credenciales para la API:
+
+| Campo | Qué es | Ejemplo |
+|-------|--------|---------|
+| `base` | Identificador de tu instalación: el subdominio de tu sistema (`https://{base}.mipos.co.cr`), en minúsculas. | `miempresa` |
+| `password` | Contraseña aleatoria de 32 caracteres generada por miPOS. | `Xk7…` (32 caracteres) |
+
+- Las credenciales las genera el equipo de miPOS al crear tu instalación y te las entrega por un canal seguro.
+- miPOS **no puede ver** tu contraseña: solo guarda su hash (bcrypt). Si la pierdes, solicita una **rotación**; la contraseña anterior deja de funcionar de inmediato (los tokens ya emitidos siguen válidos hasta que expiren).
+- Si tu cuenta se suspende por falta de pago, el login responde `401` hasta que se reactive (la contraseña vuelve a funcionar al reactivar).
+- El token solo sirve para **tu** instalación: la API de `https://{base}.mipos.co.cr` rechaza tokens emitidos para otra `base`.
+- No guardes la contraseña en el código fuente de tu integración: usa variables de entorno o un gestor de secretos.
+
+## Obtener un token
+
+Envía tus credenciales al endpoint de login:
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://auth.mipos.co.cr/login \
+  -H "Content-Type: application/json" \
+  -d '{"base":"miempresa","password":"TU_PASSWORD"}'
+```
+
+```php PHP
+$ch = curl_init('https://auth.mipos.co.cr/login');
+curl_setopt_array($ch, [
+    CURLOPT_POST           => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+    CURLOPT_POSTFIELDS     => json_encode([
+        'base'     => 'miempresa',
+        'password' => getenv('MIPOS_API_PASSWORD'),
+    ]),
+]);
+$result = json_decode(curl_exec($ch), true);
+$token = $result['token'];
+```
+
+```javascript Node.js
+const res = await fetch('https://auth.mipos.co.cr/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ base: 'miempresa', password: process.env.MIPOS_API_PASSWORD }),
+});
+const { token } = await res.json();
+```
+
+```python Python
+import os
+import requests
+
+res = requests.post('https://auth.mipos.co.cr/login', json={
+    'base': 'miempresa',
+    'password': os.environ['MIPOS_API_PASSWORD'],
+})
+token = res.json()['token']
+```
+</CodeGroup>
+
+## Usar el token
+
+Incluye el token en el header `Authorization` de cada request a las APIs cliente:
+
+```
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+```
+
+<Warning>
+  El token expira según el campo `expires_in` de la respuesta (por defecto **8 horas**, 28800 segundos). Cuando expire, debes hacer login nuevamente: no hay endpoint de refresh. Reutiliza el token mientras sea válido en vez de hacer login en cada request.
+</Warning>

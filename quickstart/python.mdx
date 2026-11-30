@@ -1,0 +1,79 @@
+---
+title: "Python"
+description: "Token, primer tiquete y consulta del estado en Python"
+---
+
+Usa la librería `requests` (`pip install requests`). Reemplace `miempresa` por la `base` de su instalación y lea el password de una variable de entorno.
+
+## 1. Obtener el token
+
+```python
+import os
+import time
+import requests
+
+BASE = "miempresa"
+
+def mipos_token() -> str:
+    r = requests.post("https://auth.mipos.co.cr/login",
+                      json={"base": BASE, "password": os.environ["MIPOS_API_PASSWORD"]}, timeout=30)
+    if r.status_code != 200:
+        raise RuntimeError(r.json().get("message", "No se pudo obtener el token"))
+    return r.json()["token"]  # válido por expires_in segundos: guárdelo y reutilícelo
+
+def mipos_api(token: str, ruta: str, cuerpo: dict) -> dict:
+    r = requests.post(f"https://{BASE}.mipos.co.cr/api/{ruta}", json=cuerpo,
+                      headers={"Authorization": f"Bearer {token}"}, timeout=60)
+    return r.json()
+
+token = mipos_token()
+```
+
+## 2. Enviar un tiquete
+
+```python
+envio = mipos_api(token, "enviar/items", {
+    "emisor": "3102955154",
+    "codigoActividad": "620100",  # el mismo con que registró el emisor (consultar/emisor)
+    "tipoDoc": "4",
+    "numeroReferencia": 1001,  # único por documento en su sistema
+    "folioType": "INVOICE",
+    "folioId": "TIQ-1001",
+    "receptor": "",
+    "resumenFactura": {
+        "codigoTipoMoneda": {"codigoMoneda": "CRC"},
+        "mediosPago": [{"tipoMedioPago": "01", "totalMedioPago": "11300.00"}],
+    },
+    "detalleServicio": [{
+        "numeroLinea": 1,
+        "codigo": "8421000000000",  # CABYS
+        "codigoComercial": [{"tipo": "04", "codigo": "SERV-01"}],
+        "detalle": "Servicio mensual",
+        "cantidad": 1,
+        "unidadMedida": "Os",
+        "precioUnitario": "10000.00",  # sin IVA
+        "montoTotal": "10000.00",
+        "descuento": "0.00",
+        "subTotal": "10000.00",
+        "impuesto": [{"codigo": "01", "codigoTarifa": "08", "tarifa": "13", "monto": "1300.00"}],
+        "impuestoNeto": "1300.00",
+        "montoTotalLinea": "11300.00",
+    }],
+})
+clave = envio.get("claveHacienda")
+if not clave:
+    raise RuntimeError(envio.get("message", "No se pudo enviar"))
+```
+
+## 3. Consultar el estado
+
+```python
+for i in range(10):
+    time.sleep(10 if i == 0 else 30)
+    estado = mipos_api(token, "consultar/documento", {"claveHacienda": clave})
+    if estado.get("status") in ("aceptado en hacienda", "rechazado en hacienda"):
+        break
+print(estado.get("status"), estado.get("message"))
+```
+
+Si Hacienda lo rechaza, corrija lo que indica `message` y envíe un documento nuevo. Vea [estado de un documento](/guias/estado-documento) e [impuestos y tarifas](/guias/impuestos).

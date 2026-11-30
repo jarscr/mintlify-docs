@@ -1,126 +1,82 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "miPOS API",
+  "description": "API de facturación electrónica de miPOS para sistemas externos",
   "colors": {
-    "primary": "#16A34A",
+    "primary": "#0D9373",
     "light": "#07C983",
-    "dark": "#15803D"
+    "dark": "#0D9373"
   },
   "favicon": "/favicon.svg",
-  "navigation": {
-    "tabs": [
-      {
-        "tab": "Guides",
-        "groups": [
-          {
-            "group": "Getting started",
-            "pages": [
-              "index",
-              "quickstart",
-              "development"
-            ]
-          },
-          {
-            "group": "Customization",
-            "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/components",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "Agent ready",
-            "pages": [
-              "agent-ready/prompt",
-              "agent-ready/visibility",
-              "agent-ready/contextual",
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "API reference",
-        "groups": [
-          {
-            "group": "API documentation",
-            "pages": [
-              "api-reference/introduction"
-            ]
-          },
-          {
-            "group": "Endpoint examples",
-            "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
-            ]
-          }
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
   "logo": {
     "light": "/logo/light.svg",
     "dark": "/logo/dark.svg"
   },
+  "navigation": {
+    "groups": [
+      {
+        "group": "Inicio",
+        "pages": ["introduccion", "autenticacion"]
+      },
+      {
+        "group": "Guías rápidas",
+        "pages": ["quickstart/php", "quickstart/nodejs", "quickstart/python"]
+      },
+      {
+        "group": "Guías",
+        "pages": ["guias/impuestos", "guias/estado-documento"]
+      },
+      {
+        "group": "Referencia",
+        "pages": ["api-reference/introduccion", "api-reference/login", "api-reference/errores"]
+      },
+      {
+        "group": "Documentos",
+        "pages": [
+          "api-reference/documentos/enviar-factura",
+          "api-reference/documentos/enviar-tiquete",
+          "api-reference/documentos/enviar-tiquete-extranjero",
+          "api-reference/documentos/enviar-nota-credito",
+          "api-reference/documentos/enviar-exoneracion",
+          "api-reference/documentos/consultar-documento",
+          "api-reference/documentos/descargar-archivo"
+        ]
+      },
+      {
+        "group": "Pagos",
+        "pages": ["api-reference/pagos/enviar-recibo", "api-reference/pagos/consultar-recibo"]
+      },
+      {
+        "group": "Emisor",
+        "pages": [
+          "api-reference/emisor/registrar-emisor",
+          "api-reference/emisor/actualizar-emisor",
+          "api-reference/emisor/consultar-emisor"
+        ]
+      },
+      {
+        "group": "Consultas a Hacienda",
+        "pages": [
+          "api-reference/hacienda/consultar-cabys",
+          "api-reference/hacienda/consultar-identificacion",
+          "api-reference/hacienda/consultar-exoneracion"
+        ]
+      }
+    ]
+  },
+  "api": {
+    "mdx": {
+      "auth": { "method": "bearer" }
+    }
+  },
   "navbar": {
     "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
+      { "label": "Estado del servicio", "href": "https://auth.mipos.co.cr/health" }
     ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
+    "primary": { "type": "button", "label": "miPOS", "href": "https://mipos.co.cr" }
   },
   "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    "options": ["copy", "view", "chatgpt", "claude"]
   }
 }

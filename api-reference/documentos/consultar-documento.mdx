@@ -1,0 +1,103 @@
+---
+title: "Consultar documento"
+description: "Estado de un comprobante en Hacienda por su clave"
+---
+
+Devuelve el estado de un comprobante enviado desde esta instalación. Úselo hasta tener una respuesta final de Hacienda; vea [estado de un documento](/guias/estado-documento).
+
+## Request
+
+```
+POST https://{empresa}.mipos.co.cr/api/consultar/documento
+```
+
+<ParamField body="claveHacienda" type="string" required>
+  Clave numérica de 50 dígitos del comprobante, la que devolvió el envío.
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://{empresa}.mipos.co.cr/api/consultar/documento \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer {token}" \
+  -d '{
+    "claveHacienda": "50628032600310295515400200070010000000001146404019"
+  }'
+```
+
+```php PHP
+$ch = curl_init('https://{empresa}.mipos.co.cr/api/consultar/documento');
+curl_setopt_array($ch, [
+    CURLOPT_POST           => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER     => [
+        'Content-Type: application/json',
+        'Authorization: Bearer ' . $token,
+    ],
+    CURLOPT_POSTFIELDS     => json_encode([
+        'claveHacienda' => '50628032600310295515400200070010000000001146404019',
+    ]),
+]);
+$estado = json_decode(curl_exec($ch), true);
+```
+
+```javascript Node.js
+const res = await fetch(`https://${empresa}.mipos.co.cr/api/consultar/documento`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+  body: JSON.stringify({ claveHacienda: '50628032600310295515400200070010000000001146404019' }),
+});
+const estado = await res.json();
+```
+</RequestExample>
+
+## Respuesta
+
+<ResponseField name="status" type="string | null">
+  `pendiente de envio`, `pendiente de respuesta`, `aceptado en hacienda`, `rechazado en hacienda` o `error en datos Cabys`. `null` si la clave no existe en esta instalación.
+</ResponseField>
+
+<ResponseField name="statusCode" type="string">
+  Código interno del estado: `0` sin enviar, `1` enviado, `2` aceptado, `3` rechazado.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje de Hacienda. En un rechazo trae el motivo.
+</ResponseField>
+
+<ResponseField name="response" type="string">
+  Última respuesta registrada del envío.
+</ResponseField>
+
+<ResponseField name="date" type="string">
+  Fecha de emisión del comprobante.
+</ResponseField>
+
+<ResponseExample>
+```json Aceptado
+{
+  "status": "aceptado en hacienda",
+  "statusCode": "2",
+  "message": "",
+  "response": "aceptado",
+  "date": "2026-11-30 10:54:21"
+}
+```
+
+```json Rechazado
+{
+  "status": "rechazado en hacienda",
+  "statusCode": "3",
+  "message": "En la línea (1), el código de tarifa 06 Transitorio 4% solo es permitido en las Notas de Crédito y Débito que lo requieran",
+  "response": "rechazado",
+  "date": "2026-11-30 10:36:19"
+}
+```
+
+```json No existe
+{
+  "status": null,
+  "message": "No disponible"
+}
+```
+</ResponseExample>

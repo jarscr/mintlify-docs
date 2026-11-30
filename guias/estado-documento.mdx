@@ -1,0 +1,38 @@
+---
+title: "Estado de un documento"
+description: "Cómo saber si Hacienda aceptó o rechazó un comprobante"
+---
+
+Cuando usted envía un comprobante, miPOS responde de inmediato con la **clave** de 50 dígitos. La respuesta de Hacienda llega después: normalmente en segundos, a veces en minutos.
+
+<Note>
+  El API no envía avisos a su sistema: no hay webhooks ni callbacks. Usted consulta el estado con la clave.
+</Note>
+
+## Consultar hasta tener una respuesta final
+
+Llame a [consultar documento](/api-reference/documentos/consultar-documento) con la `claveHacienda` hasta que `status` sea `aceptado en hacienda` o `rechazado en hacienda`.
+
+| `status` | Qué significa | Qué hacer |
+|----------|---------------|-----------|
+| `pendiente de envio` | miPOS todavía no lo envía a Hacienda. | Esperar y volver a consultar. |
+| `pendiente de respuesta` | Enviado; Hacienda no ha respondido. | Esperar y volver a consultar. |
+| `aceptado en hacienda` | Válido. | Descargar los archivos y entregarlos al cliente. |
+| `rechazado en hacienda` | No tiene validez. El motivo viene en `message`. | Corregir y emitir un documento **nuevo**. |
+| `error en datos Cabys` | miPOS no lo envió: falta o es incorrecto un CABYS. | Corregir el CABYS y emitir un documento nuevo. |
+
+## Frecuencia recomendada
+
+- Primera consulta a los **10 segundos** del envío.
+- Luego cada **30 segundos** durante los primeros 5 minutos.
+- Después, cada **5 minutos**. Si a las 24 horas sigue pendiente, contacte a soporte.
+
+No consulte más de una vez por segundo por documento.
+
+## Si Hacienda lo rechaza
+
+Un comprobante rechazado no tiene validez y su número no se vuelve a usar. Corrija el dato que indica `message` y envíe un documento nuevo. Los errores más comunes:
+
+- Tarifa de IVA que no corresponde al porcentaje. Vea [impuestos y tarifas](/guias/impuestos).
+- Totales del resumen que no suman las líneas.
+- Emisor que no está inscrito o activo en Hacienda.

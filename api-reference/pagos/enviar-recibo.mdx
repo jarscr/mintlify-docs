@@ -1,0 +1,124 @@
+---
+title: "Registrar pago (recibo electrónico)"
+description: "Registrar un pago a una factura de crédito con IVA diferido y emitir su recibo electrónico de pago (REP)"
+---
+
+Registra un abono a una **factura electrónica con condición de venta `10`** (crédito con IVA diferido, Anexo 4.4 de
+Hacienda). miPOS rebaja el saldo de la factura y genera el **recibo electrónico de pago (REP)**, que se firma y envía
+a Hacienda en segundo plano en cuanto Hacienda haya aceptado la factura.
+
+<Note>
+  La factura debe haberse emitido por la API con `"condicionVenta": "10"` y `plazoCredito` (1 a 90 días). Ver
+  [Factura electrónica](/api-reference/documentos/enviar-factura#crédito-y-recibos-de-pago).
+</Note>
+
+## Request
+
+```
+POST https://{empresa}.mipos.co.cr/api/enviar/recibo
+```
+
+<ParamField body="claveHacienda" type="string">
+  Clave de 50 dígitos de la factura. Requerido si no envía `numeroReferencia`.
+</ParamField>
+
+<ParamField body="numeroReferencia" type="string">
+  El `numeroReferencia` con que su sistema emitió la factura. Requerido si no envía `claveHacienda`.
+</ParamField>
+
+<ParamField body="monto" type="number" required>
+  Monto del pago, en la moneda de la factura. No puede ser mayor que el saldo.
+</ParamField>
+
+<ParamField body="medioPago" type="string" default="01">
+  `"01"` Efectivo, `"02"` Tarjeta, `"04"` Transferencia o depósito, `"06"` SINPE Móvil.
+</ParamField>
+
+<ParamField body="referencia" type="string">
+  Número de autorización o de comprobante (máx. 20 caracteres).
+</ParamField>
+
+<ParamField body="notas" type="string">
+  Nota interna del pago (máx. 500 caracteres).
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://{empresa}.mipos.co.cr/api/enviar/recibo \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer {token}" \
+  -d '{
+    "numeroReferencia": "ERP-2026-00451",
+    "monto": 50000,
+    "medioPago": "04",
+    "referencia": "TRF-778812"
+  }'
+```
+
+```php PHP
+$ch = curl_init('https://{empresa}.mipos.co.cr/api/enviar/recibo');
+curl_setopt_array($ch, [
+    CURLOPT_POST           => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Authorization: Bearer ' . $token],
+    CURLOPT_POSTFIELDS     => json_encode([
+        'numeroReferencia' => 'ERP-2026-00451',
+        'monto'            => 50000,
+        'medioPago'        => '04',
+        'referencia'       => 'TRF-778812',
+    ]),
+]);
+$result = json_decode(curl_exec($ch), true);
+```
+
+```python Python
+import requests
+
+r = requests.post(
+    'https://{empresa}.mipos.co.cr/api/enviar/recibo',
+    headers={'Authorization': f'Bearer {token}'},
+    json={'numeroReferencia': 'ERP-2026-00451', 'monto': 50000, 'medioPago': '04', 'referencia': 'TRF-778812'},
+)
+data = r.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 — Pago registrado
+{
+  "status": "success",
+  "message": "Pago registrado; el recibo electrónico queda en cola",
+  "resultado": {
+    "factura": "00100001010000000451",
+    "claveFactura": "50624112600310295515400100001010000000451100000001",
+    "recibo": "202600000087",
+    "claveRecibo": "50625112600310295515400100001100000000003154872210",
+    "aplicado": 50000,
+    "saldo": 63000
+  }
+}
+```
+
+```json 422 — La factura no es condición 10
+{
+  "status": "error",
+  "message": "La factura no es condición 10 (crédito con IVA diferido): no lleva recibo electrónico de pago"
+}
+```
+
+```json 422 — Monto mayor que el saldo
+{
+  "status": "error",
+  "message": "El monto es mayor que el saldo de la factura (63000.00)"
+}
+```
+</ResponseExample>
+
+## Qué pasa después
+
+| Estado del recibo | Significado |
+|---|---|
+| `por enviar` | En cola. Se envía cuando Hacienda acepta la factura. |
+| `enviado` | Hacienda lo recibió; miPOS consulta la respuesta cada minuto. |
+| `aceptado` | Aceptado por Hacienda. |
+| `rechazado` / `error` | Ver `mensaje` en [Consultar recibos](/api-reference/pagos/consultar-recibo). |

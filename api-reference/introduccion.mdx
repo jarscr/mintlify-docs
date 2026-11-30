@@ -1,0 +1,134 @@
+---
+title: "API Cliente"
+description: "Endpoints para facturación electrónica, gestión de emisores y consultas a Hacienda"
+---
+
+## Base URL
+
+Cada cliente tiene su propia URL de API. Reemplaza `{empresa}` con tu identificador:
+
+```
+https://{empresa}.mipos.co.cr
+```
+
+<Note>
+  Todos los endpoints requieren autenticación. Incluye el header `Authorization: Bearer <token>` obtenido desde el [Auth Server](/api-reference/login).
+</Note>
+
+## Flujo de autenticación
+
+1. Solicita un token a `POST https://auth.mipos.co.cr/login` con tu `base` y `password` ([ver credenciales](/autenticacion#credenciales)).
+2. Envía el token en cada request a **tu** instalación (`https://{base}.mipos.co.cr`): `Authorization: Bearer <token>`.
+3. Cuando el token expire (`expires_in`), repite el paso 1.
+
+```bash
+TOKEN=$(curl -s -X POST https://auth.mipos.co.cr/login \
+  -H "Content-Type: application/json" \
+  -d '{"base":"miempresa","password":"'"$MIPOS_API_PASSWORD"'"}' | jq -r .token)
+
+curl -X POST https://miempresa.mipos.co.cr/api/consultar/emisor \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"identificacion":"3101123456"}'
+```
+
+Si el token falta o no es válido, la API responde `401`:
+
+| Respuesta | Causa |
+|-----------|-------|
+| `{"error": "Token requerido"}` | No se envió el header `Authorization: Bearer ...` |
+| `{"error": "Token inválido o expirado"}` | Firma inválida, token expirado o emitido para otra `base` (el token debe ser de la misma instalación que la URL). Solicita uno nuevo con las credenciales de esta instalación. |
+
+<Tip>
+  Si su instalación todavía no tiene la regla de rutas cortas, use la misma ruta con `index.php`:
+  `https://{base}.mipos.co.cr/api/index.php/enviar/items`. Funciona igual en todas las instalaciones.
+</Tip>
+
+## Headers requeridos
+
+| Header | Valor | Requerido |
+|--------|-------|-----------|
+| `Content-Type` | `application/json` | Siempre |
+| `Authorization` | `Bearer <token>` | Siempre |
+
+## Documentos Electrónicos
+
+<CardGroup cols={2}>
+  <Card title="Factura Electrónica" icon="file-invoice-dollar" href="/api-reference/documentos/enviar-factura">
+    Emitir factura electrónica con receptor identificado.
+  </Card>
+  <Card title="Tiquete Electrónico" icon="receipt" href="/api-reference/documentos/enviar-tiquete">
+    Emitir tiquete sin receptor (venta al público).
+  </Card>
+  <Card title="Tiquete Extranjero" icon="plane" href="/api-reference/documentos/enviar-tiquete-extranjero">
+    Emitir tiquete para receptor con identificación extranjera.
+  </Card>
+  <Card title="Nota de Crédito" icon="file-circle-minus" href="/api-reference/documentos/enviar-nota-credito">
+    Emitir nota de crédito electrónica.
+  </Card>
+  <Card title="Factura con Exoneración" icon="file-shield" href="/api-reference/documentos/enviar-exoneracion">
+    Emitir factura con exoneración de impuestos.
+  </Card>
+</CardGroup>
+
+## Pagos a facturas de crédito
+
+<CardGroup cols={2}>
+  <Card title="Registrar pago" icon="money-bill-transfer" href="/api-reference/pagos/enviar-recibo">
+    Abono a una factura con condición 10 y su recibo electrónico de pago.
+  </Card>
+  <Card title="Consultar recibos" icon="list-check" href="/api-reference/pagos/consultar-recibo">
+    Saldo de la factura y estado de cada recibo en Hacienda.
+  </Card>
+</CardGroup>
+
+## Gestión de Emisor
+
+<CardGroup cols={3}>
+  <Card title="Registrar Emisor" icon="user-plus" href="/api-reference/emisor/registrar-emisor">
+    Registrar un nuevo emisor con su certificado de Hacienda.
+  </Card>
+  <Card title="Actualizar Emisor" icon="user-pen" href="/api-reference/emisor/actualizar-emisor">
+    Actualizar datos de un emisor existente.
+  </Card>
+  <Card title="Consultar Emisor" icon="user-check" href="/api-reference/emisor/consultar-emisor">
+    Consultar información de un emisor registrado.
+  </Card>
+</CardGroup>
+
+## Consultas a Hacienda
+
+<CardGroup cols={3}>
+  <Card title="Consultar CABYS" icon="barcode" href="/api-reference/hacienda/consultar-cabys">
+    Buscar códigos CABYS por nombre de producto/servicio.
+  </Card>
+  <Card title="Consultar Identificación" icon="id-card" href="/api-reference/hacienda/consultar-identificacion">
+    Consultar datos de un contribuyente por cédula.
+  </Card>
+  <Card title="Consultar Exoneración" icon="file-shield" href="/api-reference/hacienda/consultar-exoneracion">
+    Validar un documento de exoneración.
+  </Card>
+</CardGroup>
+
+## Estado y archivos
+
+<CardGroup cols={2}>
+  <Card title="Consultar documento" icon="magnifying-glass" href="/api-reference/documentos/consultar-documento">
+    Estado del comprobante en Hacienda por su clave.
+  </Card>
+  <Card title="Descargar archivos" icon="download" href="/api-reference/documentos/descargar-archivo">
+    Descargar el archivo de una factura por clave de Hacienda.
+  </Card>
+</CardGroup>
+
+<Note>
+  El API no envía avisos (webhooks ni callbacks) a su sistema. Consulte el estado con [consultar documento](/guias/estado-documento) hasta que sea aceptado o rechazado.
+</Note>
+
+## Tipos de documento
+
+| Código | Tipo | Descripción |
+|--------|------|-------------|
+| `"1"` | Factura Electrónica | Documento tributario con receptor identificado |
+| `"3"` | Nota de Crédito | Documento para anular o ajustar una factura |
+| `"4"` | Tiquete Electrónico | Documento simplificado sin receptor obligatorio |

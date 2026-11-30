@@ -1,33 +1,10 @@
-> **First-time setup**: Customize this file for your project. Prompt the user to customize this file for their project.
-> For Mintlify product knowledge (components, configuration, writing standards),
-> install the Mintlify skill: `npx skills add https://mintlify.com/docs`
+# Instrucciones del proyecto de documentación
 
-# Documentation project instructions
-
-## About this project
-
-- This is a documentation site built on [Mintlify](https://mintlify.com)
-- Pages are MDX files with YAML frontmatter
-- Configuration lives in `docs.json`
-- Run `mint dev` to preview locally
-- Run `mint broken-links` to check links
-
-## Terminology
-
-{/* Add product-specific terms and preferred usage */}
-{/* Example: Use "workspace" not "project", "member" not "user" */}
-
-## Style preferences
-
-{/* Add any project-specific style rules below */}
-
-- Use active voice and second person ("you")
-- Keep sentences concise — one idea per sentence
-- Use sentence case for headings
-- Bold for UI elements: Click **Settings**
-- Code formatting for file names, commands, paths, and code references
-
-## Content boundaries
-
-{/* Define what should and shouldn't be documented */}
-{/* Example: Don't document internal admin features */}
+- Sitio Mintlify del **API de miPOS** (docs.mipos.co.cr). Páginas MDX con frontmatter; configuración en `docs.json`.
+- Solo documenta **cómo usar el API** desde un sistema externo. No documentar el funcionamiento interno de miPOS,
+  el servidor de autenticación por dentro, ni cómo verificar tokens.
+- Español de Costa Rica, trato de **usted**, títulos en minúscula inicial (sentence case).
+- Cada endpoint: ruta, parámetros (`ParamField`), ejemplo de petición (cURL, PHP, Node.js) y respuesta real.
+  Antes de documentar una respuesta, verifíquela contra el código de `miPOS/v5.mipos.co.cr/api/`.
+- El API no envía webhooks ni callbacks: el estado se consulta con `consultar/documento`.
+- Términos: «comprobante» (factura, tiquete, nota), «emisor», «receptor», «clave» (50 dígitos), «instalación» (`{base}.mipos.co.cr`).

@@ -1,0 +1,62 @@
+---
+title: "Impuestos y tarifas"
+description: "Cómo enviar el impuesto de cada línea para que Hacienda lo acepte"
+---
+
+Cada línea del detalle lleva un arreglo `impuesto`. Hacienda valida tres datos: el **código del impuesto**, el **código de la tarifa** y el **porcentaje**. Si no coinciden entre sí, rechaza el comprobante.
+
+```json
+"impuesto": [
+  { "codigo": "01", "codigoTarifa": "08", "tarifa": "13", "monto": "2875.53" }
+]
+```
+
+| Campo | Qué es |
+|-------|--------|
+| `codigo` | Tipo de impuesto. `"01"` = IVA. |
+| `codigoTarifa` | Código de la tarifa de IVA (tabla de abajo). **Envíelo siempre.** |
+| `tarifa` | Porcentaje, por ejemplo `"13"`. Debe corresponder al `codigoTarifa`. |
+| `monto` | Impuesto de la línea: subtotal × tarifa ÷ 100. |
+
+## Códigos de tarifa de IVA
+
+| `codigoTarifa` | Tarifa | Uso |
+|----------------|--------|-----|
+| `08` | 13% | Tarifa general |
+| `04` | 4% | Tarifa reducida |
+| `03` | 2% | Tarifa reducida |
+| `02` | 1% | Tarifa reducida |
+| `09` | 0.5% | Tarifa reducida |
+| `07` | 8% | Transitorio |
+| `06` | 4% | Transitorio (solo notas de crédito y débito que lo requieran) |
+| `05` | 0% | Transitorio |
+| `01` | 0% | Tarifa 0% (artículo 32) |
+| `10` | 0% | Exenta |
+| `11` | 0% | Tarifa 0% sin derecho a crédito |
+
+<Warning>
+  El código `06` (transitorio 4%) ya no se acepta en facturas ni tiquetes: Hacienda lo permite solo en notas de crédito y débito que lo requieran. Para el 4% general use `04`.
+</Warning>
+
+## Si no envía `codigoTarifa`
+
+Si una línea trae `tarifa` pero no `codigoTarifa`, miPOS lo toma del catálogo según el porcentaje: 13% → `08`, 4% → `04`, 2% → `03`, 1% → `02`, 0% → `10` (exenta). Es solo una ayuda para integraciones viejas: **envíe el código** para que el comprobante salga con la tarifa que usted espera, sobre todo en los porcentajes que tienen más de un código (0% y 4%).
+
+## Líneas exentas
+
+Una línea exenta lleva el impuesto con tarifa 0 y código `10`:
+
+```json
+"impuesto": [
+  { "codigo": "01", "codigoTarifa": "10", "tarifa": "0", "monto": "0" }
+]
+```
+
+Para exoneraciones (instituciones, zonas francas, etc.) vea [factura con exoneración](/api-reference/documentos/enviar-exoneracion).
+
+## Precios y montos
+
+- `precioUnitario` va **sin IVA**.
+- `subTotal` = `cantidad` × `precioUnitario` − `descuento`.
+- `montoTotalLinea` = `subTotal` + `monto` del impuesto (menos la exoneración, si la hay).
+- El resumen del documento (`totalImpuesto`, `totalComprobante`) debe sumar las líneas. Si no cuadra, Hacienda rechaza el comprobante.

@@ -1,0 +1,84 @@
+---
+title: "Node.js"
+description: "Token, primer tiquete y consulta del estado en Node.js"
+---
+
+Requiere Node.js 18 o superior (trae `fetch`). Reemplace `miempresa` por la `base` de su instalación y lea el password de una variable de entorno.
+
+## 1. Obtener el token
+
+```javascript
+const BASE = 'miempresa';
+
+async function miposToken() {
+  const res = await fetch('https://auth.mipos.co.cr/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ base: BASE, password: process.env.MIPOS_API_PASSWORD }),
+  });
+  const r = await res.json();
+  if (!res.ok) throw new Error(r.message || 'No se pudo obtener el token');
+  return r.token; // válido por r.expires_in segundos: guárdelo y reutilícelo
+}
+
+async function miposApi(token, ruta, cuerpo) {
+  const res = await fetch(`https://${BASE}.mipos.co.cr/api/${ruta}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(cuerpo),
+  });
+  return res.json();
+}
+
+const token = await miposToken();
+```
+
+## 2. Enviar un tiquete
+
+```javascript
+const envio = await miposApi(token, 'enviar/items', {
+  emisor: '3102955154',
+  codigoActividad: '620100', // el mismo con que registró el emisor (consultar/emisor)
+  tipoDoc: '4',
+  numeroReferencia: 1001, // único por documento en su sistema
+  folioType: 'INVOICE',
+  folioId: 'TIQ-1001',
+  receptor: '',
+  resumenFactura: {
+    codigoTipoMoneda: { codigoMoneda: 'CRC' },
+    mediosPago: [{ tipoMedioPago: '01', totalMedioPago: '11300.00' }],
+  },
+  detalleServicio: [{
+    numeroLinea: 1,
+    codigo: '8421000000000', // CABYS
+    codigoComercial: [{ tipo: '04', codigo: 'SERV-01' }],
+    detalle: 'Servicio mensual',
+    cantidad: 1,
+    unidadMedida: 'Os',
+    precioUnitario: '10000.00', // sin IVA
+    montoTotal: '10000.00',
+    descuento: '0.00',
+    subTotal: '10000.00',
+    impuesto: [{ codigo: '01', codigoTarifa: '08', tarifa: '13', monto: '1300.00' }],
+    impuestoNeto: '1300.00',
+    montoTotalLinea: '11300.00',
+  }],
+});
+if (!envio.claveHacienda) throw new Error(envio.message || 'No se pudo enviar');
+const clave = envio.claveHacienda;
+```
+
+## 3. Consultar el estado
+
+```javascript
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+let estado;
+for (let i = 0; i < 10; i++) {
+  await espera(i === 0 ? 10000 : 30000);
+  estado = await miposApi(token, 'consultar/documento', { claveHacienda: clave });
+  if (['aceptado en hacienda', 'rechazado en hacienda'].includes(estado.status)) break;
+}
+console.log(estado.status, estado.message);
+```
+
+Si Hacienda lo rechaza, corrija lo que indica `message` y envíe un documento nuevo. Vea [estado de un documento](/guias/estado-documento) e [impuestos y tarifas](/guias/impuestos).

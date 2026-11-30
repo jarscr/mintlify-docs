@@ -1,0 +1,42 @@
+---
+title: "Introducción"
+description: "API de facturación electrónica de miPOS para sistemas externos"
+---
+
+El API de miPOS permite que su sistema (un ERP, un POS, una tienda en línea o un sistema de facturación propio) emita comprobantes electrónicos de Costa Rica en su instalación de miPOS. miPOS arma el XML con la versión 4.4 de Hacienda, lo firma con el certificado del emisor, lo envía y guarda la respuesta.
+
+## Cómo funciona
+
+<Steps>
+  <Step title="Obtenga un token">
+    Envíe su `base` y `password` a `POST https://auth.mipos.co.cr/login`. Recibe un token JWT válido por 8 horas. Vea [autenticación](/autenticacion).
+  </Step>
+  <Step title="Envíe el comprobante">
+    Llame a su instalación, `https://{base}.mipos.co.cr/api/...`, con el header `Authorization: Bearer <token>`. Por ejemplo, [enviar factura](/api-reference/documentos/enviar-factura).
+  </Step>
+  <Step title="Consulte el estado">
+    Hacienda responde en segundos o minutos. Consulte el estado con [consultar documento](/api-reference/documentos/consultar-documento) hasta que sea aceptado o rechazado. Vea [estado de un documento](/guias/estado-documento).
+  </Step>
+  <Step title="Descargue los archivos">
+    Con el documento aceptado, descargue el XML firmado y la respuesta de Hacienda con [descargar archivos](/api-reference/documentos/descargar-archivo).
+  </Step>
+</Steps>
+
+## Antes de empezar
+
+- **Credenciales:** el equipo de miPOS le entrega la `base` y el `password` de su instalación.
+- **Emisor registrado:** la empresa que factura debe estar registrada con su certificado (`.p12`) y su usuario de Hacienda. Vea [registrar emisor](/api-reference/emisor/registrar-emisor).
+- **Datos de Hacienda:** cada línea necesita su código CABYS y el impuesto con su código de tarifa. Vea [impuestos y tarifas](/guias/impuestos) y [consultar CABYS](/api-reference/hacienda/consultar-cabys).
+
+## Ambientes
+
+Cada instalación trabaja en el ambiente de Hacienda que tenga configurado su emisor: **pruebas** (sandbox) o **producción**. En pruebas, Hacienda acepta los comprobantes pero no tienen validez tributaria. Pida al equipo de miPOS una instalación de pruebas para su integración.
+
+<CardGroup cols={2}>
+  <Card title="Guía rápida en PHP" icon="php" href="/quickstart/php">
+    Token y primera factura en PHP.
+  </Card>
+  <Card title="Referencia del API" icon="code" href="/api-reference/introduccion">
+    Todos los endpoints, con ejemplos.
+  </Card>
+</CardGroup>

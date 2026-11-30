@@ -1,0 +1,63 @@
+---
+title: "Consultar recibos de pago"
+description: "Saldo de una factura de crédito con IVA diferido y estado de sus recibos electrónicos de pago"
+---
+
+## Request
+
+```
+POST https://{empresa}.mipos.co.cr/api/consultar/recibo
+```
+
+<ParamField body="claveHacienda" type="string">
+  Clave de 50 dígitos de la factura. Requerido si no envía `numeroReferencia`.
+</ParamField>
+
+<ParamField body="numeroReferencia" type="string">
+  El `numeroReferencia` con que su sistema emitió la factura.
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://{empresa}.mipos.co.cr/api/consultar/recibo \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer {token}" \
+  -d '{"numeroReferencia": "ERP-2026-00451"}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "status": "success",
+  "message": "Recibos de la factura",
+  "resultado": {
+    "factura": "00100001010000000451",
+    "claveFactura": "50624112600310295515400100001010000000451100000001",
+    "saldo": 63000,
+    "ivaDiferido": true,
+    "recibos": [
+      {
+        "cuota": 1,
+        "monto": 50000,
+        "medioPago": "04",
+        "fecha": "2026-11-25 10:14:03",
+        "consecutivo": "00100001100000000031",
+        "clave": "50625112600310295515400100001100000000003154872210",
+        "estado": "aceptado",
+        "mensaje": ""
+      }
+    ]
+  }
+}
+```
+
+```json 404
+{
+  "status": "error",
+  "message": "No existe una factura electrónica con esa claveHacienda o numeroReferencia"
+}
+```
+</ResponseExample>
+
+`estado`: `por enviar`, `enviado`, `aceptado`, `rechazado` o `error`.
